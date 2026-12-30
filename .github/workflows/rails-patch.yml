@@ -33,7 +33,12 @@ jobs:
         run: |
           ruby --version
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          bundle _2.5.22_ install --jobs 1 --retry 2
+          gcc --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # io-console 0.7.1 uses legacy C declarations; GCC 15 defaults to C23.
+          bundle _2.5.22_ config set --local build.io-console '--with-cflags=-std=gnu17'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          bundle _2.5.22_ install --jobs 1 --retry 2 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/rails-gems-19296.log"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           bundle _2.5.22_ check
       - name: Verify independent copies and HTTP contracts
@@ -48,6 +53,7 @@ jobs:
         with:
           name: rails-19296-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/rails-gems-19296.log
             ${{ runner.temp }}/rails-results-19296/*.log
             ${{ runner.temp }}/rails-results-19296/*.json
             ${{ runner.temp }}/rails-results-19296/*.jsonl
