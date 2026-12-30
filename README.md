@@ -11,3 +11,7 @@ AC1 见 Original.md、Starter、Reference 及 Verify/check.py。两个 workspace
 AC2 使用 Windows x64 Ruby 3.3.14、Bundler 2.5.22 和锁定的 Rails 7.2 组件。在目标目录执行 bundle check，缺少依赖时使用 bundle install，再执行 ruby bin/setup 和 ruby bin/server。仅绑定 127.0.0.1，本机开发模式会话密钥每次启动随机生成。页面写入含 CSRF 校验。端口由 PORT 指定。
 AC3 / AC4 在另一个终端执行 python Verify/check.py 端口号。初始工程仅加 --baseline 检查已有功能，全量测试必须失败。验证器通过公开 HTTP 契约和结果回读验收，不依赖具体实现类或源码字样。八次本地读取 8 秒为冒烟阈值，无生产负载保证。AI 编写的验证器仍需独立工程师复核。数据写入会影响本机样本，验证只对专门的测试副本执行。
 AC5 来源见 Rights.md 和依赖清单。未集成外部账号、生产凭据或第三方云服务。
+### 增强版独立回归（待重新执行）
+在另一份全新、已启动并完成种子数据初始化的测试副本运行 `python Verify/check_r2.py 4296`。它使用两个独立会话并发提交、核对实际胜者的单号/门店/SKU/件数和各行库存，验证共享仓超卖、同架旧版本、并发收货、重放及 CSRF 被拒绝时无副作用。并发入口以 barrier 同时释放，不将调用起止时间冒称服务器执行重叠。
+
+SQLite 锁测试可选：`python Verify/check_r2.py 4296 --db Reference/storage/local.sqlite3 --timeout-ms 6000`（换成当前运行的**同一测试副本**数据库路径）。脚本先验证本次生成的单号存在，再持有外部写锁：短锁释放后成功、超时 503 后原子重试。不连接生产服务。两份验证器均会改变样本，请为每次运行重新创建数据库，分别测试 Reference 与 Verify/Alternative；Starter 应拒绝完整测试。旧 Evidence 文件对应旧版本而非此次增强回归；结果须重跑、独立工程师签核后再更新。
